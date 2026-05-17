@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>情感分析 - 电影评论情感分析系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --accent-purple: #8b5cf6;
+        }
+        body { background: var(--bg-dark); color: var(--text-primary); font-family: 'Segoe UI', system-ui, sans-serif; }
+        .sidebar { background: var(--bg-card); min-height: 100vh; padding: 20px; position: fixed; width: 260px; border-right: 1px solid rgba(255,255,255,0.1); }
+        .sidebar-brand { color: var(--text-primary); font-size: 1.3rem; font-weight: 700; text-decoration: none; display: flex; align-items: center; gap: 10px; margin-bottom: 40px; }
+        .sidebar-nav .nav-link { color: var(--text-secondary); padding: 12px 16px; border-radius: 10px; margin-bottom: 5px; transition: all 0.3s; }
+        .sidebar-nav .nav-link:hover, .sidebar-nav .nav-link.active { background: rgba(139, 92, 246, 0.2); color: var(--accent-purple); }
+        .sidebar-nav .nav-link i { margin-right: 10px; width: 20px; }
+        .main-content { margin-left: 260px; padding: 30px; }
+        .card-section { background: var(--bg-card); border: none; border-radius: 16px; padding: 30px; margin-bottom: 20px; }
+        .form-control, .form-select { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: var(--text-primary); border-radius: 10px; padding: 12px 16px; }
+        .form-control:focus { background: rgba(255,255,255,0.08); border-color: var(--accent-purple); box-shadow: 0 0 15px rgba(139, 92, 246, 0.3); color: var(--text-primary); }
+        .btn-analyze { background: linear-gradient(135deg, var(--accent-purple), #3b82f6); border: none; padding: 14px 30px; border-radius: 10px; font-weight: 600; }
+        .btn-analyze:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(139, 92, 246, 0.4); }
+        .result-item { background: rgba(255,255,255,0.03); border-radius: 12px; padding: 20px; margin-bottom: 15px; }
+        .sentiment-positive { color: #22c55e; }
+        .sentiment-negative { color: #ef4444; }
+        .sentiment-neutral { color: #f59e0b; }
+        .nav-tabs { border: none; }
+        .nav-tabs .nav-link { color: var(--text-secondary); border: none; padding: 12px 20px; border-radius: 10px; }
+        .nav-tabs .nav-link.active { background: rgba(139, 92, 246, 0.2); color: var(--accent-purple); }
+        .distribution-bar { height: 30px; border-radius: 15px; overflow: hidden; background: rgba(255,255,255,0.1); margin-top: 20px; }
+        .distribution-bar > div { height: 100%; float: left; transition: width 0.5s; }
+    </style>
+</head>
+<body>
+    <!-- 侧边栏 -->
+    <aside class="sidebar">
+        <a href="/" class="sidebar-brand"><i class="bi bi-film"></i>情感分析系统</a>
+        <nav class="sidebar-nav">
+            <ul class="nav flex-column">
+                <li class="nav-item"><a class="nav-link" href="/dashboard"><i class="bi bi-speedometer2"></i>仪表板</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/analyze"><i class="bi bi-search"></i>情感分析</a></li>
+                <li class="nav-item"><a class="nav-link" href="/history"><i class="bi bi-clock-history"></i>分析历史</a></li>
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link" href="/admin"><i class="bi bi-gear"></i>管理后台</a></li>
+            </ul>
+        </nav>
+    </aside>
+    
+    <main class="main-content">
+        <h1 class="mb-4"><i class="bi bi-search me-2"></i>情感分析</h1>
+        
+        <ul class="nav nav-tabs mb-4" role="tablist">
+            <li class="nav-item">
+                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#single">
+                    <i class="bi bi-chat-text me-2"></i>单条分析
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#batch">
+                    <i class="bi bi-collection me-2"></i>批量分析
+                </button>
+            </li>
+        </ul>
+        
+        <div class="tab-content">
+            <!-- 单条分析 -->
+            <div class="tab-pane fade show active" id="single">
+                <div class="card-section">
+                    <h5 class="mb-4">输入评论文本</h5>
+                    <textarea id="singleInput" class="form-control" rows="4" 
+                        placeholder="请输入要分析的电影评论..."></textarea>
+                    <button onclick="analyzeSingle()" class="btn btn-primary btn-analyze mt-3">
+                        <i class="bi bi-lightning-charge me-2"></i>开始分析
+                    </button>
+                    
+                    <div id="singleResult" class="mt-4" style="display: none;">
+                        <hr class="my-4" style="border-color: rgba(255,255,255,0.1);">
+                        <div class="text-center">
+                            <div id="singleEmoji" style="font-size: 5rem;"></div>
+                            <h3 id="singleSentiment" class="mt-3"></h3>
+                            <p id="singleProcessed" class="text-muted"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 批量分析 -->
+            <div class="tab-pane fade" id="batch">
+                <div class="card-section">
+                    <h5 class="mb-4">批量输入（每行一条评论）</h5>
+                    <textarea id="batchInput" class="form-control" rows="8" 
+                        placeholder="请输入多条评论，每行一条...&#10;例如：&#10;这部电影太棒了！&#10;剧情混乱，很失望&#10;还可以，中规中矩"></textarea>
+                    <button onclick="analyzeBatch()" class="btn btn-primary btn-analyze mt-3">
+                        <i class="bi bi-collection me-2"></i>批量分析
+                    </button>
+                    
+                    <div id="batchResult" class="mt-4" style="display: none;">
+                        <hr class="my-4" style="border-color: rgba(255,255,255,0.1);">
+                        
+                        <div class="row mb-4">
+                            <div class="col-md-4 text-center">
+                                <h2 id="batchTotal">0</h2>
+                                <small class="text-muted">总评论数</small>
+                            </div>
+                            <div class="col-md-8">
+                                <div class="distribution-bar" id="distributionBar"></div>
+                                <div class="d-flex justify-content-between mt-2">
+                                    <span class="sentiment-positive"><i class="bi bi-circle-fill me-1"></i>正面 <span id="positivePercent">0%</span></span>
+                                    <span class="sentiment-negative"><i class="bi bi-circle-fill me-1"></i>负面 <span id="negativePercent">0%</span></span>
+                                    <span class="sentiment-neutral"><i class="bi bi-circle-fill me-1"></i>中性 <span id="neutralPercent">0%</span></span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <h6 class="mb-3">详细结果</h6>
+                        <div id="batchDetails"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function analyzeSingle() {
+            const text = document.getElementById('singleInput').value.trim();
+            if (!text) { alert('请输入评论文本'); return; }
+            
+            fetch('/api/analyze', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('singleResult').style.display = 'block';
+                    document.getElementById('singleEmoji').textContent = data.emoji;
+                    
+                    let cls = data.sentiment === 'positive' ? 'sentiment-positive' : 
+                              data.sentiment === 'negative' ? 'sentiment-negative' : 'sentiment-neutral';
+                    document.getElementById('singleSentiment').innerHTML = 
+                        `<span class="${cls}">${data.sentimentName}情感</span>`;
+                    document.getElementById('singleProcessed').textContent = '分词结果: ' + data.processedText;
+                } else {
+                    alert('分析失败: ' + data.error);
+                }
+            }).catch(e => alert('请求失败'));
+        }
+        
+        function analyzeBatch() {
+            const text = document.getElementById('batchInput').value.trim();
+            if (!text) { alert('请输入评论文本'); return; }
+            
+            const texts = text.split('\n').filter(t => t.trim());
+            if (texts.length === 0) { alert('请输入有效的评论'); return; }
+            
+            fetch('/api/analyze/batch', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ texts: texts })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('batchResult').style.display = 'block';
+                    document.getElementById('batchTotal').textContent = data.total;
+                    
+                    const dist = data.distribution;
+                    const posP = dist.positive?.percentage || 0;
+                    const negP = dist.negative?.percentage || 0;
+                    const neuP = dist.neutral?.percentage || 0;
+                    
+                    document.getElementById('positivePercent').textContent = posP + '%';
+                    document.getElementById('negativePercent').textContent = negP + '%';
+                    document.getElementById('neutralPercent').textContent = neuP + '%';
+                    
+                    document.getElementById('distributionBar').innerHTML = 
+                        `<div style="width:${posP}%;background:#22c55e;"></div>` +
+                        `<div style="width:${negP}%;background:#ef4444;"></div>` +
+                        `<div style="width:${neuP}%;background:#f59e0b;"></div>`;
+                    
+                    let detailsHtml = '';
+                    data.results.forEach(r => {
+                        let cls = r.sentiment === 'positive' ? 'sentiment-positive' : 
+                                  r.sentiment === 'negative' ? 'sentiment-negative' : 'sentiment-neutral';
+                        detailsHtml += `
+                            <div class="result-item d-flex justify-content-between align-items-center">
+                                <div>${r.text.substring(0, 50)}${r.text.length > 50 ? '...' : ''}</div>
+                                <span class="${cls}">${r.emoji} ${r.sentimentName}</span>
+                            </div>`;
+                    });
+                    document.getElementById('batchDetails').innerHTML = detailsHtml;
+                } else {
+                    alert('分析失败: ' + data.error);
+                }
+            }).catch(e => alert('请求失败'));
+        }
+    </script>
+</body>
+</html>
+
+

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电影评论情感分析系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #6366f1;
+            --secondary-color: #8b5cf6;
+            --accent-color: #f59e0b;
+            --bg-gradient: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #1e1b4b 100%);
+        }
+        
+        body {
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            color: #e2e8f0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        
+        .hero-section {
+            padding: 100px 0;
+            text-align: center;
+        }
+        
+        .hero-title {
+            font-size: 3.5rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, #c084fc, #818cf8, #38bdf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+        }
+        
+        .hero-subtitle {
+            font-size: 1.3rem;
+            color: #94a3b8;
+            margin-bottom: 40px;
+        }
+        
+        .feature-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            margin: 15px 0;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(99, 102, 241, 0.3);
+            border-color: var(--primary-color);
+        }
+        
+        .feature-icon {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .btn-primary-custom {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            border-radius: 50px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary-custom:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.5);
+        }
+        
+        .demo-section {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 30px;
+            padding: 50px;
+            margin: 60px 0;
+        }
+        
+        .demo-input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            border-radius: 15px;
+            padding: 20px;
+            font-size: 1.1rem;
+        }
+        
+        .demo-input:focus {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--primary-color);
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
+            color: #fff;
+        }
+        
+        .result-box {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            padding: 30px;
+            margin-top: 30px;
+            display: none;
+        }
+        
+        .sentiment-positive { color: #22c55e; }
+        .sentiment-negative { color: #ef4444; }
+        .sentiment-neutral { color: #f59e0b; }
+        
+        .navbar-custom {
+            background: rgba(30, 27, 75, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 15px 0;
+        }
+        
+        .nav-link {
+            color: #94a3b8 !important;
+            transition: color 0.3s ease;
+        }
+        
+        .nav-link:hover {
+            color: #fff !important;
+        }
+        
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 50px;
+            font-size: 0.9rem;
+        }
+        
+        .status-online {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+        }
+        
+        .status-offline {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+        
+        .emoji-result {
+            font-size: 4rem;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-custom fixed-top">
+        <div class="container">
+            <a class="navbar-brand text-white fw-bold" href="/">
+                <i class="bi bi-film me-2"></i>情感分析系统
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <span th:if="${apiStatus}" class="status-badge status-online">
+                            <i class="bi bi-circle-fill"></i> API在线
+                        </span>
+                        <span th:unless="${apiStatus}" class="status-badge status-offline">
+                            <i class="bi bi-circle-fill"></i> API离线
+                        </span>
+                    </li>
+                    <li class="nav-item ms-3">
+                        <a class="nav-link" href="/login">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>登录
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="btn btn-primary-custom btn-sm ms-2" href="/register">注册</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <div class="container">
+        <!-- Hero Section -->
+        <section class="hero-section">
+            <h1 class="hero-title">电影评论情感分析</h1>
+            <p class="hero-subtitle">
+                基于机器学习的智能情感分析系统<br>
+                快速准确地识别评论中的情感倾向
+            </p>
+            <a href="/login" class="btn btn-primary-custom">
+                <i class="bi bi-lightning-fill me-2"></i>开始使用
+            </a>
+        </section>
+
+        <!-- 在线演示 -->
+        <section class="demo-section">
+            <h2 class="text-center mb-4">
+                <i class="bi bi-magic me-2"></i>在线体验
+            </h2>
+            <div class="row justify-content-center">
+                <div class="col-lg-8">
+                    <textarea id="demoInput" class="form-control demo-input" rows="4" 
+                        placeholder="输入一条电影评论，体验情感分析...&#10;例如：这部电影太棒了，剧情精彩，演员演技在线！"></textarea>
+                    <div class="text-center mt-3">
+                        <button id="analyzeBtn" class="btn btn-primary-custom" onclick="analyzeDemo()">
+                            <i class="bi bi-search me-2"></i>分析情感
+                        </button>
+                    </div>
+                    
+                    <div id="resultBox" class="result-box text-center">
+                        <div id="resultEmoji" class="emoji-result"></div>
+                        <h3 id="resultSentiment" class="mb-3"></h3>
+                        <p id="resultText" class="text-muted"></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 功能特点 -->
+        <section class="py-5">
+            <h2 class="text-center mb-5">
+                <i class="bi bi-stars me-2"></i>系统功能
+            </h2>
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="feature-card text-center">
+                        <div class="feature-icon">
+                            <i class="bi bi-lightning-charge"></i>
+                        </div>
+                        <h4>实时分析</h4>
+                        <p class="text-muted">输入评论即时获取情感分析结果，支持正面、负面、中性三种情感判断</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card text-center">
+                        <div class="feature-icon">
+                            <i class="bi bi-collection"></i>
+                        </div>
+                        <h4>批量处理</h4>
+                        <p class="text-muted">支持批量上传多条评论，一次性分析并生成情感分布统计报告</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card text-center">
+                        <div class="feature-icon">
+                            <i class="bi bi-graph-up"></i>
+                        </div>
+                        <h4>数据可视化</h4>
+                        <p class="text-muted">直观图表呈现情感分布、词云图、趋势分析等可视化内容</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Footer -->
+    <footer class="text-center py-4 mt-5" style="background: rgba(0,0,0,0.3);">
+        <p class="mb-0 text-muted">
+            © 2024 电影评论情感分析系统 | 基于机器学习技术
+        </p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function analyzeDemo() {
+            const text = document.getElementById('demoInput').value.trim();
+            if (!text) {
+                alert('请输入评论文本');
+                return;
+            }
+            
+            const btn = document.getElementById('analyzeBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>分析中...';
+            
+            fetch('/api/public/analyze', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text })
+            })
+            .then(response => response.json())
+            .then(data => {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-search me-2"></i>分析情感';
+                
+                if (data.success) {
+                    document.getElementById('resultBox').style.display = 'block';
+                    document.getElementById('resultEmoji').textContent = data.emoji;
+                    
+                    let sentimentClass = '';
+                    if (data.sentiment === 'positive') sentimentClass = 'sentiment-positive';
+                    else if (data.sentiment === 'negative') sentimentClass = 'sentiment-negative';
+                    else sentimentClass = 'sentiment-neutral';
+                    
+                    document.getElementById('resultSentiment').innerHTML = 
+                        `<span class="${sentimentClass}">${data.sentimentName}情感</span>`;
+                    document.getElementById('resultText').textContent = 
+                        `处理后的文本: ${data.processedText}`;
+                } else {
+                    alert('分析失败: ' + data.error);
+                }
+            })
+            .catch(error => {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-search me-2"></i>分析情感';
+                alert('请求失败，请确保API服务已启动');
+            });
+        }
+    </script>
+</body>
+</html>
+
+

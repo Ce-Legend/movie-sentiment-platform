@@ -1,0 +1,31 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local configuration
+.env
+application-local.yml
+
+# Generated model/data artifacts
+python_ml/models/*.pkl
+python_ml/models/*.csv
+python_ml/data/*_processed.csv
+python_ml/data/features.pkl
+python_ml/data/data_split.pkl
+python_ml/output/
+
+# Java build artifacts
+springboot_web/target/
+
+# Raw datasets and archives
+*.zip
+*.rar
+*.7z
+python_ml/data/*.csv
+!examples/*.csv
+
+# IDE files
+.idea/
+.vscode/
